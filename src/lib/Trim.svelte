@@ -1,6 +1,7 @@
 <script module lang="ts">
   // Отметки сохраняются при переходе на другой экран
   const store = $state({ path: '', loaded: '', a: 0, b: 0, fast: false, out: '' });
+  export function openTrim(path: string) { store.path = path; }
 </script>
 
 <script lang="ts">

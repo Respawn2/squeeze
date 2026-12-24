@@ -1,8 +1,9 @@
 <script module lang="ts">
-  import { defaults } from './tools';
+  import { defaults, type Opts } from './tools';
   type Result = { name: string; out: string | null; error: string | null };
   // Живёт на уровне модуля: настройки не теряются при смене экрана
   const store = $state({ o: defaults(), results: [] as Result[] });
+  export function usePreset(patch: Opts) { store.o = { ...defaults(), ...patch }; }
 </script>
 
 <script lang="ts">
@@ -11,12 +12,14 @@
   import Glass from './Glass.svelte';
   import { SECTIONS, build, merge, type Field, type Job, type Media } from './tools';
 
-  let { files, progress, running = $bindable(), status = $bindable(), onback, oncancel, onpick }: {
+  let { files, progress, running = $bindable(), status = $bindable(), oncancel, onpick }: {
     files: Media[]; progress: number; running: boolean; status: string;
-    onback: () => void; oncancel: () => void; onpick: () => void;
+    oncancel: () => void; onpick: () => void;
   } = $props();
 
   const KINDS = ['filters', 'encoders', 'decoders', 'muxers', 'demuxers', 'bsfs', 'pix_fmts', 'protocols', 'hwaccels'];
+  const initial = defaults();
+  const changed = (fields: Field[]) => fields.filter(f => store.o[f.k] !== initial[f.k]).length;
   let kind = $state('filters');
   let query = $state('');
   let info = $state('');
@@ -63,18 +66,21 @@
 
 <div class="view view-enter">
   <div class="q-head" style="margin:0 4px">
-    <strong style="font-size:20px">Комбайн</strong>
+    <strong>Все инструменты</strong>
     <span class="count">{files.length} файл(ов) в очереди</span>
     <span class="spacer"></span>
     <button class="ghost" onclick={onpick} disabled={running}>Добавить файлы</button>
     <button class="ghost" onclick={() => store.o = defaults()} disabled={running}>Сбросить</button>
-    <button class="ghost" onclick={onback}>← Назад</button>
+    
   </div>
 
   <div class="settings">
-    {#each SECTIONS as sec}
+    {#each SECTIONS as sec, i}
       <Glass cls="card">
-        <h3>{sec.title} <span class="hint-title">{sec.hint}</span></h3>
+        <details class="fold" open={i === 0}>
+        <summary>{sec.title} <span class="hint-title">{sec.hint}</span>
+          {#if changed(sec.fields)}<span class="changed">изменено: {changed(sec.fields)}</span>{/if}
+        </summary>
         <div class="grid">
           {#each sec.fields as f (f.k)}
             {#if f.type === 'check'}
@@ -103,6 +109,7 @@
             {/if}
           {/each}
         </div>
+        </details>
       </Glass>
     {/each}
 
@@ -117,12 +124,15 @@
     </Glass>
 
     <Glass cls="card">
-      <h3>Команда <span class="hint-title">для первого файла</span></h3>
-      <pre>{command}</pre>
+      <details class="fold">
+        <summary>Команда ffmpeg <span class="hint-title">для первого файла</span></summary>
+        <pre>{command}</pre>
+      </details>
     </Glass>
 
     <Glass cls="card">
-      <h3>Справочник ffmpeg <span class="hint-title">всё, что умеет твоя сборка</span></h3>
+      <details class="fold">
+        <summary>Справочник ffmpeg <span class="hint-title">для опытных</span></summary>
       <div class="line">
         <select bind:value={kind} aria-label="Раздел">
           {#each KINDS as k}<option value={k}>{k}</option>{/each}
@@ -133,6 +143,7 @@
                 onclick={() => { const n = query.trim(); query = ''; lookup(n); }}>Параметры</button>
       </div>
       {#if info}<pre>{shown || 'Ничего не найдено'}</pre>{/if}
+      </details>
     </Glass>
 
     {#if store.results.length}

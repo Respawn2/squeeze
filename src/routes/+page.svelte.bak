@@ -6,6 +6,8 @@
   import { open } from '@tauri-apps/plugin-dialog';
   import Glass from '../lib/Glass.svelte';
   import Tools from '../lib/Tools.svelte';
+  import Trim from '../lib/Trim.svelte';
+  import Help from '../lib/Help.svelte';
 
   type Info = {
     duration: number; width: number; height: number; text_subs: boolean; size: number;
@@ -38,7 +40,20 @@
 
   let files = $state<Row[]>([]);
   let cfg = $state<Cfg>({ ...DEF });
-  let view = $state<'main' | 'settings' | 'tools'>('main');
+  type View = 'main' | 'edit' | 'settings' | 'help';
+  const NAV: { id: View; label: string; icon: string }[] = [
+    { id: 'main', label: 'Сжатие', icon: 'M4 9h5V4M20 9h-5V4M4 15h5v5M20 15h-5v5' },
+    { id: 'edit', label: 'Редактирование', icon: 'M9 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0M8.5 8 20 18M8.5 16 20 6' },
+    { id: 'settings', label: 'Настройки', icon: 'M4 7h9M19 7h1M4 17h1M11 17h9M19 7a3 3 0 1 1-6 0 3 3 0 0 1 6 0M11 17a3 3 0 1 1-6 0 3 3 0 0 1 6 0' },
+    { id: 'help', label: 'Справка', icon: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01' }
+  ];
+  let view = $state<View>('main');
+  let tab = $state<'trim' | 'tools'>('trim');
+  let side = $state(localStorage.getItem('squeeze.side') !== 'off');
+  function toggleSide() {
+    side = !side;
+    localStorage.setItem('squeeze.side', side ? 'on' : 'off');
+  }
   let dragging = $state(false);
   let running = $state(false);
   let progress = $state(0);
@@ -224,8 +239,8 @@
   function onKey(e: KeyboardEvent) {
     if (e.ctrlKey && e.code === 'KeyO') { e.preventDefault(); pick(); }
     else if (e.ctrlKey && e.code === 'Comma') { e.preventDefault(); view = view === 'settings' ? 'main' : 'settings'; }
-    else if (e.key === 'Escape') { if (compare) compare = null; else view = 'main'; }
-    else if (e.code === 'Space' && view !== 'tools' && !e.repeat && !compare
+    else if (e.key === 'Escape') { if (compare) compare = null; else if (view === 'settings') view = 'main'; }
+    else if (e.code === 'Space' && view === 'main' && !e.repeat && !compare
       && !(e.target instanceof Element && e.target.closest('button,input'))) {
       e.preventDefault();
       if (running) cancel(); else start();
@@ -236,11 +251,37 @@
 <svelte:window onkeydown={onKey} />
 <div class="aurora"></div><div class="vignette"></div>
 
-<div class="shell">
-  <header class="titlebar" data-tauri-drag-region>
+<div class="layout">
+<aside class="sidebar glass {side ? '' : 'closed'}" inert={!side}>
+  <div class="glass-inner">
     <div class="brand" data-tauri-drag-region>
       <h1 data-tauri-drag-region>Squeeze</h1>
-      <p data-tauri-drag-region>Максимум сжатия · без потери качества · FFmpeg</p>
+      <p data-tauri-drag-region>Работа с видео · FFmpeg</p>
+    </div>
+    <nav class="nav">
+      {#each NAV as n}
+        <button class={view === n.id ? 'on' : ''} aria-current={view === n.id ? 'page' : undefined}
+                onclick={() => view = n.id}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d={n.icon} /></svg>{n.label}
+        </button>
+      {/each}
+    </nav>
+  </div>
+</aside>
+<div class="shell">
+  <header class="titlebar" data-tauri-drag-region>
+    <div class="title-left" data-tauri-drag-region>
+      <button class="icon-btn side-btn" title={side ? 'Скрыть панель' : 'Показать панель'}
+              aria-label={side ? 'Скрыть панель' : 'Показать панель'} aria-expanded={side} onclick={toggleSide}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2M9 4v16" /></svg>
+      </button>
+      <strong data-tauri-drag-region>{NAV.find(n => n.id === view)?.label}</strong>
+      {#if view === 'edit'}
+        <div class="seg">
+          <button class={tab === 'trim' ? 'on' : ''} onclick={() => tab = 'trim'}>Обрезка</button>
+          <button class={tab === 'tools' ? 'on' : ''} onclick={() => tab = 'tools'}>Комбайн</button>
+        </div>
+      {/if}
     </div>
     <div class="win-tools">
       <div class="theme">
@@ -278,10 +319,6 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12.5" rx="2.4"/><path d="M12 16.5V20M8.5 20H15.5"/></svg>
         </button>
       </div>
-      <button class="icon-btn {view === 'tools' ? 'active' : ''}" title="Комбайн" aria-label="Комбайн"
-              onclick={() => view = view === 'tools' ? 'main' : 'tools'}>🛠</button>
-      <button class="icon-btn {view === 'settings' ? 'active' : ''}" title="Настройки (Ctrl+,)" aria-label="Настройки"
-              onclick={() => view = view === 'settings' ? 'main' : 'settings'}>⚙</button>
       <button class="win-dot min" title="Свернуть" aria-label="Свернуть" onclick={() => win.minimize()}></button>
       <button class="win-dot close" title="Закрыть" aria-label="Закрыть" onclick={() => win.close()}></button>
     </div>
@@ -289,18 +326,11 @@
 
   {#if view === 'main'}
   <div class="view view-enter">
-    <Glass cls="dropzone {dragging ? 'drag' : ''}">
-      <button class="dz-btn" onclick={pick}>
-        <span class="dz-ico">{dragging ? '✨' : '📥'}</span>
-        <span class="dz-title">{dragging ? 'Отпустите — добавим в очередь' : 'Перетащите видео сюда'}</span>
-        <span class="dz-sub">или нажмите · Ctrl+O · телефон / камера / интернет</span>
-      </button>
-    </Glass>
-
-    <Glass cls="queue">
+    <Glass cls="queue {dragging ? 'drag' : ''}">
       <div class="q-head">
         <strong>Очередь</strong><span class="count">{files.length} файл(ов)</span>
         <span class="spacer"></span>
+        <button class="ghost" title="Ctrl+O" onclick={pick} disabled={running}>+ Добавить</button>
         <button class="ghost" onclick={clear} disabled={running || !files.length}>Очистить</button>
       </div>
       <div class="rows">
@@ -324,7 +354,11 @@
             <button class="x" aria-label="Убрать из очереди" disabled={running} onclick={() => remove(i)}>×</button>
           </div>
         {:else}
-          <div class="empty">Файлов пока нет</div>
+          <button class="dz-btn queue-empty" onclick={pick}>
+            <span class="dz-ico">{dragging ? '✨' : '📥'}</span>
+            <span class="dz-title">{dragging ? 'Отпустите, чтобы добавить' : 'Перетащите видео сюда'}</span>
+            <span class="dz-sub">или нажмите, чтобы выбрать файлы</span>
+          </button>
         {/each}
       </div>
     </Glass>
@@ -340,15 +374,17 @@
       </div>
     </div>
   </div>
-  {:else if view === 'tools'}
-  <Tools {files} {progress} bind:running bind:status
-         onback={() => view = 'main'} oncancel={cancel} onpick={pick} />
+  {:else if view === 'help'}
+    <Help onpreset={() => { tab = 'tools'; view = 'edit'; }} />
+  {:else if view === 'edit'}
+    {#if tab === 'trim'}
+      <Trim {files} {progress} bind:running bind:status oncancel={cancel} onpick={pick} />
+    {:else}
+      <Tools {files} {progress} bind:running bind:status
+             onback={() => tab = 'trim'} oncancel={cancel} onpick={pick} />
+    {/if}
   {:else}
   <div class="view view-enter">
-    <div class="q-head" style="margin:0 4px">
-      <strong style="font-size:20px">Настройки</strong><span class="spacer"></span>
-      <button class="ghost" onclick={() => view = 'main'}>← Назад</button>
-    </div>
     <div class="settings">
       <Glass cls="card">
         <h3>Профили <span class="hint-title">одним кликом</span></h3>
@@ -420,6 +456,7 @@
     </div>
   </div>
   {/if}
+</div>
 </div>
 
 {#if compare}

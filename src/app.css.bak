@@ -225,3 +225,37 @@ input[type="number"]:focus{border-color:var(--accent)}
 .ba-foot{display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-size:11px;color:var(--muted)}
 
 @media (prefers-reduced-motion:reduce){.aurora,.view-enter{animation:none}}
+
+/* ==================== SIDEBAR ==================== */
+.layout{position:relative;z-index:1;height:100%;display:flex;overflow:hidden}
+.shell{flex:1;min-width:0;padding:0 24px 24px}
+.sidebar{
+  flex:0 0 200px;margin:14px 0 14px 14px;padding:18px 12px;
+  transition:margin-left .32s cubic-bezier(.2,.8,.2,1),visibility 0s;
+}
+.sidebar.closed{margin-left:-214px;visibility:hidden;transition-delay:0s,.32s}
+.sidebar .brand{padding:0 10px 20px}
+.nav{display:flex;flex-direction:column;gap:6px}
+.nav button{
+  display:flex;align-items:center;gap:11px;height:42px;padding:0 12px;border-radius:12px;cursor:pointer;
+  font-size:13px;font-weight:600;text-align:left;color:var(--muted);background:none;border:1px solid transparent;
+}
+.nav button:hover{color:var(--fg);background:var(--well)}
+.nav button.on{
+  color:var(--fg);background:var(--raised);border-color:var(--border);
+  box-shadow:inset 0 1px 0 var(--edge-hi),inset 0 -1px 0 var(--edge-lo),var(--drop);
+}
+.nav button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.nav svg,.side-btn svg{
+  width:18px;height:18px;flex:0 0 auto;fill:none;stroke:currentColor;
+  stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;
+}
+.title-left{display:flex;align-items:center;gap:14px;min-width:0}
+.title-left>strong{font-size:17px}
+.title-left .seg{margin:0;flex-wrap:nowrap}
+@media (prefers-reduced-motion:reduce){.sidebar,.sidebar.closed{transition:none}}
+
+/* ==================== QUEUE DROP ==================== */
+.queue.drag{box-shadow:inset 0 0 0 2px rgba(255,190,120,.85),inset 0 0 36px rgba(255,196,130,.22),var(--shadow)}
+.dz-btn.queue-empty{flex:1;height:auto;min-height:160px;border:1.5px dashed var(--border);border-radius:16px;transition:background .15s ease,border-color .15s ease}
+.dz-btn.queue-empty:hover,.queue.drag .queue-empty{background:var(--well);border-color:var(--accent)}

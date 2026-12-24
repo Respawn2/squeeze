@@ -233,7 +233,7 @@ input[type="number"]:focus{border-color:var(--accent)}
   flex:0 0 200px;margin:14px 0 14px 14px;padding:18px 12px;
   transition:margin-left .32s cubic-bezier(.2,.8,.2,1),visibility 0s;
 }
-.sidebar.closed{margin-left:-214px;visibility:hidden;transition-delay:0s,.32s}
+.sidebar.closed{margin-left:-200px;visibility:hidden;transition-delay:0s,.32s}
 .sidebar .brand{padding:0 10px 20px}
 .nav{display:flex;flex-direction:column;gap:6px}
 .nav button{
@@ -254,3 +254,41 @@ input[type="number"]:focus{border-color:var(--accent)}
 .title-left>strong{font-size:17px}
 .title-left .seg{margin:0;flex-wrap:nowrap}
 @media (prefers-reduced-motion:reduce){.sidebar,.sidebar.closed{transition:none}}
+
+/* ==================== QUEUE DROP ==================== */
+.queue.drag{box-shadow:inset 0 0 0 2px rgba(255,190,120,.85),inset 0 0 36px rgba(255,196,130,.22),var(--shadow)}
+.dz-btn.queue-empty{flex:1;height:auto;min-height:160px;border:1.5px dashed var(--border);border-radius:16px;transition:background .15s ease,border-color .15s ease}
+.dz-btn.queue-empty:hover,.queue.drag .queue-empty{background:var(--well);border-color:var(--accent)}
+
+/* ==================== TASKS ==================== */
+.tasks{flex:0 0 auto;padding:14px 18px 16px}
+.tasks-head{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;margin-bottom:12px}
+.tasks-head strong{font-size:14px}
+.tasks-head .seg{margin:0}
+.task-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:62px;gap:10px;min-height:134px}
+.task{
+  display:flex;flex-direction:column;justify-content:center;gap:3px;min-width:0;padding:8px 13px;
+  border-radius:14px;text-align:left;cursor:pointer;color:var(--fg);
+  border:1px solid var(--border);background:var(--raised);
+  box-shadow:inset 0 1px 0 var(--edge-hi),inset 0 -1px 0 var(--edge-lo),var(--drop);
+  transition:transform .15s ease,border-color .15s ease;
+}
+.task b{font-size:12.5px}
+.task span{font-size:10.5px;line-height:1.3;color:var(--muted)}
+.task:hover:not(:disabled){transform:translateY(-1px);border-color:var(--accent)}
+.task.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent),inset 0 1px 0 var(--edge-hi),var(--drop)}
+.task:focus-visible,.fold summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.task:disabled{cursor:default}
+.task:disabled:not(.on),.seg button:disabled:not(.on){opacity:.5}
+.actions{gap:12px}
+.picked{font-size:12px;color:var(--muted)}
+.picked b{color:var(--fg)}
+.line-actions{display:flex;align-items:center;gap:10px;margin-top:12px}
+
+/* Сворачиваемые разделы */
+.fold summary{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;cursor:pointer;list-style:none;border-radius:8px}
+.fold summary::-webkit-details-marker{display:none}
+.fold summary::before{content:"›";width:10px;font-size:18px;line-height:1;color:var(--accent);transition:transform .15s ease}
+.fold[open] summary::before{transform:rotate(90deg)}
+.fold .hint-title{margin-left:0}
+.fold .changed{margin-left:auto;font-size:10.5px;color:var(--accent)}
